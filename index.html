@@ -20,7 +20,7 @@
   #chips:empty { display: none; }
   .chip { flex: none; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; font-size: 13px; }
   .chip i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #33261a66; font: 700 10px/16px Georgia, serif; font-style: normal; text-align: center; color: #33261a; }
-  #mute { position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; padding: 0; }
+  #gear { position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; padding: 0; }
   #bar { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; }
   #bar button { padding: 10px 20px; min-height: 44px; cursor: pointer; opacity: .75; }
   #toast { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); padding: 6px 16px; white-space: nowrap; font-size: 15px; animation: tin .25s; --img: url(ui/chip.png); --sl: 38; --bw: 12px; }
@@ -31,7 +31,7 @@
   #shelf[hidden] { display: none; }
   #shelf h1 { margin: 0; font: italic 900 38px Georgia, serif; color: #33261a; text-shadow: 0 2px 0 #fffaf0aa; letter-spacing: 2px; }
   #shelf > p { margin: 0; color: #33261a; font-weight: 400; opacity: .75; }
-  #shelf .plank { --img: url(ui/panel.png); --sl: 48; --bw: 30px; --t: url(#t-kraft); display: flex; justify-content: space-evenly; gap: 14px; width: 90%; box-sizing: border-box; padding: 24px 16px 22px; }
+  #shelf .plank { --img: url(ui/panel.png); --sl: 48; --bw: 30px; --t: url(#t-kraft); display: flex; justify-content: space-evenly; gap: 14px; width: 90%; max-width: 760px; box-sizing: border-box; padding: 24px 16px 22px; }
   #shelf .book { flex: 1; max-width: 190px; aspect-ratio: 2 / 3; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 22px 8px 12px; box-sizing: border-box; cursor: pointer; font: 700 22px/1.1 Georgia, serif; color: #f3ead2; border: 0; border-radius: 4px; box-shadow: 0 4px 8px rgba(30,18,10,.35); background: #3f5a44 center / cover; transition: transform .1s; }
   #shelf .book .t { text-shadow: 0 2px 0 rgba(20,30,20,.6); }
   #shelf .book:active:not(:disabled) { transform: translateY(3px); }
@@ -102,12 +102,16 @@
   #ov .bar { --img: url(ui/bar.png); --sl: 19; --bw: 9px; --t: url(#t-kraft); height: 18px; padding: 4px 5px; box-sizing: border-box; overflow: visible; }
   #ov .bar u { --img: url(ui/bar.png); --sl: 19; --bw: 5px; --t: url(#t-leaf); background: none; }
   #ov .bar u[style*="width:0%"] { visibility: hidden; }
-  #mute, #ov .x { --bw: 0; } #mute::before, #ov .x::before { border: 0; border-image: none; background: var(--img) center / 100% 100% no-repeat; }
-  #mute { --img: url(ui/round.png); width: 44px; height: 44px; }
+  #gear, #ov .x { --bw: 0; } #gear::before, #ov .x::before { border: 0; border-image: none; background: var(--img) center / 100% 100% no-repeat; }
+  #gear { --img: url(ui/round.png); width: 44px; height: 44px; }
   #ov .x { --img: url(ui/close.png); --t: url(#t-poppy); width: 36px; height: 36px; right: 12px; top: 12px; position: absolute; z-index: 1; }
   /* white Mono Round pictoicons (Layer Lab, docs/art/ui-candidates.md) as masks, tinted ink brown */
-  .ic::after, #mute::after { content: ''; display: inline-block; width: 22px; height: 22px; vertical-align: -5px; background: #33261a; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-  #mute { --ic: url(ui/ic-sound_on.png); font-size: 0; } #mute.off { --ic: url(ui/ic-sound_off.png); opacity: .7; }
+  .ic::after, #gear::after { content: ''; display: inline-block; width: 22px; height: 22px; vertical-align: -5px; background: #33261a; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+  #gear { --ic: url(ui/ic-setting_1.png); font-size: 0; }
+  /* settings popup: sound switch, a slider a channel, legal buttons (reuse .go) */
+  #ov .srow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; } #ov .srow span { flex: 0 0 96px; } #ov .srow input { flex: 1; min-width: 0; accent-color: #6f9a4a; } #ov .srow b { flex: 0 0 42px; text-align: right; }
+  #ov .srow .go { margin: 0 0 0 auto; } #ov .ver { display: block; text-align: right; margin-top: 4px; }
+  #ov .legal { margin: 0; font-size: 13px; line-height: 1.35; font-weight: 400; }
   #bar button { display: flex; align-items: center; gap: 6px; flex-direction: row-reverse; opacity: 1; }
   #pot { --ic: url(ui/ic-potion.png); } #log { --ic: url(ui/ic-book.png); } #shelfBtn { --ic: url(ui/ic-home.png); } #bar button[hidden] { display: none; }
   @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
@@ -129,7 +133,7 @@
 <div id="loading">Herbwise...</div>
 <div id="hud" hidden>
   <div id="chips"></div>
-  <button id="mute" class="paper ui" title="sound"></button>
+  <button id="gear" class="paper ui" title="settings"></button>
   <div id="toast" class="paper" hidden></div>
   <div id="bar"><button class="paper ui ic" id="pot">Казанок</button><button class="paper ui ic" id="log">Журнал</button><button class="paper ui ic" id="shelfBtn" hidden>На поличку</button></div>
   <div id="shelf" hidden></div>
