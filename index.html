@@ -6,14 +6,30 @@
 <title>Herbwise</title>
 <link rel="icon" type="image/png" href="ui/favicon.png">
 <script>window.onerror = function (m) { document.title = 'ERR ' + m; console.error(m); };</script>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/nunito-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/nunito-cyrillic.woff2">
 <style>
+  /* Nunito variable (OFL): Latin + Latin Ext + Vietnamese + Cyrillic cover EN/DE/PL/ES/FR/PT/TR/VI/UK/RU. boot.ts awaits it. */
+  @font-face { font-family: Nunito; font-weight: 200 1000; font-display: block; src: url(fonts/nunito-latin.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: Nunito; font-weight: 200 1000; font-display: block; src: url(fonts/nunito-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: Nunito; font-weight: 200 1000; font-display: block; src: url(fonts/nunito-vietnamese.woff2) format('woff2'); unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+  @font-face { font-family: Nunito; font-weight: 200 1000; font-display: block; src: url(fonts/nunito-cyrillic.woff2) format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1e16; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { display: block; touch-action: none; }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #f3ead2; font: italic 700 28px Georgia, serif; z-index: 20; }
-  #hud { position: fixed; pointer-events: none; z-index: 10; font: 700 15px/1.2 Georgia, serif; color: #33261a; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; background: #2a1e16; color: #f3ead2; font: 700 28px Nunito, "Trebuchet MS", sans-serif; z-index: 20; }
+  #loading[hidden] { display: none; }
+  /* Loading bar (as AsteroidPlinko2D's splash): load.ts fills #loadFill by pictures loaded; again while a book waits for its art */
+  #load { width: min(60vw, 260px); height: 8px; border-radius: 4px; background: rgba(243,234,210,0.18); overflow: hidden; }
+  #loadFill { width: 3%; height: 100%; background: #e8b04a; transition: width 0.3s; }
+  #hud { position: fixed; pointer-events: none; z-index: 10; font: 700 15px/1.2 Nunito, "Trebuchet MS", sans-serif; color: #33261a; }
   #hud .ui { pointer-events: auto; }
   /* one UI scale: --ui is set on #hud by fitHud (game.ts) from the game column; every HUD block is zoomed by it */
   #hud > * { zoom: var(--ui, 1); }
+  #dbg { position: fixed; left: 6px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 50; border: 0; border-radius: 12px; padding: 6px 10px; background: #7a4fb0; color: #fff; font: 700 11px/1 sans-serif; cursor: pointer; }
+  #dbgPanel { position: fixed; inset: 0; z-index: 60; background: #0006; display: grid; place-items: center; }
+  #dbgPanel > div { display: grid; grid-template-columns: repeat(4, 72px); gap: 8px; padding: 12px; border-radius: 14px; background: #f6efe0; }
+  #dbgPanel button { height: 64px; border: 0; border-radius: 10px; color: #fff; font: 700 9px/1.2 sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  #dbgPanel span { font-size: 22px; }
   #fps { position: absolute; left: 6px; bottom: calc(2px + env(safe-area-inset-bottom)); font: 400 10px/1 monospace; color: #fff; opacity: .5; pointer-events: none; text-shadow: 0 0 2px #000; }
   .paper { background: #f3ead2; border: 2px solid #8a6a3a; border-radius: 999px; box-shadow: 0 2px 0 #5e4030; color: #33261a; font: inherit; }
   /* one row, only the herbs she carries; more than fit scroll sideways */
@@ -22,7 +38,7 @@
   #chips .chip { pointer-events: auto; }   /* the empty band of the row must pass taps to the canvas */
   #chips:empty { display: none; }
   .chip { flex: none; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; font-size: 13px; }
-  .chip i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #33261a66; font: 700 10px/16px Georgia, serif; font-style: normal; text-align: center; color: #33261a; }
+  .chip i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #33261a66; font: 700 10px/16px Nunito, "Trebuchet MS", sans-serif; font-style: normal; text-align: center; color: #33261a; }
   #gear { position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; padding: 0; }
   #bar { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   #bar button, #shelfHome { padding: 10px 20px; min-height: 44px; cursor: pointer; opacity: .75; }
@@ -32,10 +48,10 @@
   /* the book shelf: cloth covers on a walnut plank over the closed book */
   #shelf { position: absolute; inset: 0; pointer-events: auto; background: radial-gradient(circle at 50% 40%, #e8eccb, #b9cb92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
   #shelf[hidden] { display: none; }
-  #shelf h1 { margin: 0; font: italic 900 38px Georgia, serif; color: #33261a; text-shadow: 0 2px 0 #fffaf0aa; letter-spacing: 2px; }
+  #shelf h1 { margin: 0; font: 900 38px Nunito, "Trebuchet MS", sans-serif; color: #33261a; text-shadow: 0 2px 0 #fffaf0aa; letter-spacing: 2px; }
   #shelf > p { margin: 0; color: #33261a; font-weight: 400; opacity: .75; }
   #shelf .plank { --img: url(ui/panel.png); --sl: 48; --bw: 30px; --t: url(#t-kraft); display: flex; justify-content: space-evenly; gap: 14px; width: 90%; max-width: 760px; box-sizing: border-box; padding: 24px 16px 22px; }
-  #shelf .book { flex: 1; max-width: 190px; aspect-ratio: 2 / 3; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 22px 8px 12px; box-sizing: border-box; cursor: pointer; font: 700 22px/1.1 Georgia, serif; color: #f3ead2; border: 0; border-radius: 4px; box-shadow: 0 4px 8px rgba(30,18,10,.35); background: #3f5a44 center / cover; transition: transform .1s; }
+  #shelf .book { flex: 1; max-width: 190px; aspect-ratio: 2 / 3; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 22px 8px 12px; box-sizing: border-box; cursor: pointer; font: 700 22px/1.1 Nunito, "Trebuchet MS", sans-serif; color: #f3ead2; border: 0; border-radius: 4px; box-shadow: 0 4px 8px rgba(30,18,10,.35); background: #3f5a44 center / cover; transition: transform .1s; }
   #shelf .book .t { text-shadow: 0 2px 0 rgba(20,30,20,.6); }
   #shelf .book:active:not(:disabled) { transform: translateY(3px); }
   #shelf .book:disabled { filter: saturate(.3) brightness(.7); cursor: default; }
@@ -98,11 +114,13 @@
     background: conic-gradient(#5e9a4a var(--k, 0deg), rgba(255,250,235,.85) 0); -webkit-mask: radial-gradient(circle, transparent 13px, #000 14px); mask: radial-gradient(circle, transparent 13px, #000 14px); }
   .joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; box-sizing: border-box; border-radius: 50%; pointer-events: none; display: none; z-index: 5; background: rgba(5,7,13,.35); border: 3px solid rgba(255,255,255,.5); }   /* 120 = 2 * JOY_R */
   .joyKnob { position: absolute; left: 50%; top: 50%; width: 50.4px; height: 50.4px; margin: -25.2px 0 0 -25.2px; border-radius: 50%; background: rgba(255,255,255,.7); }   /* 50.4 = 2 * KNOB_R (JOY_R * 0.42) */
-  .capLine { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 5; color: #f3ead2; -webkit-text-stroke: 4px #33261a; paint-order: stroke fill; font: italic 700 24px Georgia, serif; padding: 0 16px; }
-  .capLine.hint { bottom: 12%; } .capLine.tutLine { bottom: 20%; font-size: 20px; }
-  .tutArrow { position: fixed; display: none; pointer-events: none; z-index: 5; width: 34px; height: 40px; }
-  .npcMark { position: fixed; display: none; pointer-events: none; z-index: 5; transform: translate(-50%, -100%); color: #f2c14a; -webkit-text-stroke: 6px #33261a; paint-order: stroke fill; font: 900 34px Georgia, serif; }
-  .xpFly { position: fixed; left: 0; top: 0; z-index: 33; pointer-events: none; white-space: nowrap; color: #f3ead2; -webkit-text-stroke: 5px #33261a; paint-order: stroke fill; font: 900 26px Georgia, serif; }
+  .capLine { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 5; color: #f3ead2; -webkit-text-stroke: 4px #33261a; paint-order: stroke fill; font: 700 24px Nunito, "Trebuchet MS", sans-serif; padding: 0 16px; }
+  .veil { position: fixed; inset: 0; background: #1d1109; opacity: 0; pointer-events: none; z-index: 15; }   /* the room's fade (game.ts: opacity is driven by the game clock) */
+  .capLine.tutLine { bottom: 20%; font-size: 20px; }
+  .tutArrow { position: fixed; display: none; pointer-events: none; z-index: 12; width: 34px; height: 40px; }   /* over the HUD (10): the shelf and the cauldron window too; under the veil (15) */
+  .capLine.tutLine { z-index: 12; }
+  .npcMark { position: fixed; display: none; pointer-events: none; z-index: 5; transform: translate(-50%, -100%); color: #f2c14a; -webkit-text-stroke: 6px #33261a; paint-order: stroke fill; font: 900 34px Nunito, "Trebuchet MS", sans-serif; }
+  .xpFly { position: fixed; left: 0; top: 0; z-index: 33; pointer-events: none; white-space: nowrap; color: #f3ead2; -webkit-text-stroke: 5px #33261a; paint-order: stroke fill; font: 900 26px Nunito, "Trebuchet MS", sans-serif; }
   #ov .go { --t: url(#t-cobalt); color: #fffaf0 !important; font-weight: 700; }
   .chip, #ov .herb, #ov .row, #ov .res { --img: url(ui/chip.png); --sl: 38; --bw: 14px; }
   .chip { padding: 5px 11px 5px 6px; }
@@ -129,19 +147,20 @@
   #ov .srow .go { margin: 0 0 0 auto; } #ov .ver { display: block; text-align: right; margin-top: 4px; }
   #ov .legal { margin: 0; font-size: 13px; line-height: 1.35; font-weight: 400; }
   #bar button, #shelfHome { display: flex; align-items: center; gap: 6px; flex-direction: row-reverse; opacity: 1; }
-  #pot { --ic: url(ui/ic-potion.png); } #puzBtn { --ic: url(ui/ic-book.png); } #log { --ic: url(ui/ic-book.png); } #homeBtn, #shelfHome { --ic: url(ui/ic-home.png); } #bar button[hidden] { display: none; }
+  #pot { --ic: url(ui/ic-potion.png); } #log { --ic: url(ui/ic-book.png); } #homeBtn, #shelfHome { --ic: url(ui/ic-home.png); } #bar button[hidden] { display: none; }
   /* dialogue (src/dialog.ts): portraits above a paper panel docked at the bottom of the game column; the whole #dlg catches the tap for the next line */
   #dlg { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: calc(env(safe-area-inset-bottom) / var(--ui, 1)); box-sizing: border-box; cursor: pointer; }
   #dlg[hidden] { display: none; }
   #dlg .pts { width: min(100%, 640px); height: min(26%, 200px); display: flex; justify-content: space-between; align-items: flex-end; padding: 0 3%; box-sizing: border-box; }
-  #dlg .pt { height: 100%; aspect-ratio: 1; transform: scale(.75); transform-origin: 50% 100%; filter: brightness(.6); opacity: .85; transition: transform .18s, filter .18s, opacity .18s; }
-  #dlg .pt.on { transform: none; filter: none; opacity: 1; }
-  #dlg .pt img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  #dlg .pt { height: 100%; aspect-ratio: 1; transform: translateY(22%) scale(.75); transform-origin: 50% 100%; filter: brightness(.6); opacity: .85; transition: transform .18s, filter .18s, opacity .18s; }
+  #dlg .pt.on { transform: translateY(22%); filter: none; opacity: 1; }
+  #dlg .pt img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none;
+    filter: drop-shadow(1.5px 0 0 #3b2c1f) drop-shadow(-1.5px 0 0 #3b2c1f) drop-shadow(0 1.5px 0 #3b2c1f) drop-shadow(0 -1.5px 0 #3b2c1f); }
   #dlg .ph { width: 100%; height: 100%; box-sizing: border-box; display: grid; place-items: center; position: relative; background: #f3ead2; border: 4px solid var(--c); border-radius: 18px; color: var(--c); box-shadow: 0 3px 0 #5e4030; }
-  #dlg .ph b { font: 900 clamp(32px, 9vh, 72px) Georgia, serif; } #dlg .ph i { position: absolute; right: 10px; bottom: 4px; font: 700 22px Georgia, serif; font-style: normal; }
-  #dlg .pnl { --img: url(ui/panel.png); --sl: 48; --bw: 30px; --t: url(#t-light); width: calc(min(100%, 640px) - 16px); margin: 0 0 8px; padding: 14px 20px 16px; box-sizing: border-box; min-height: 92px; }
-  #dlg .pnl small { display: block; font: 700 13px Georgia, serif; opacity: .7; }
-  #dlg .pnl p { margin: 3px 0 0; font: 700 17px/1.3 Georgia, serif; }
+  #dlg .ph b { font: 900 clamp(32px, 9vh, 72px) Nunito, "Trebuchet MS", sans-serif; } #dlg .ph i { position: absolute; right: 10px; bottom: 4px; font: 700 22px Nunito, "Trebuchet MS", sans-serif; font-style: normal; }
+  #dlg .pnl { --img: url(ui/panel.png); --sl: 48; --bw: 30px; --t: url(#t-light); position: relative; z-index: 1; width: calc(min(100%, 640px) - 16px); margin: 0 0 8px; padding: 14px 20px 16px; box-sizing: border-box; min-height: 92px; }
+  #dlg .pnl small { display: block; font: 700 13px Nunito, "Trebuchet MS", sans-serif; opacity: .7; }
+  #dlg .pnl p { margin: 3px 0 0; font: 700 17px/1.3 Nunito, "Trebuchet MS", sans-serif; }
   #dlg .pnl .nx { position: absolute; right: 22px; bottom: 12px; animation: tutBob .8s ease-in-out infinite; font-style: normal; opacity: .6; }  @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
   @keyframes pop { 0% { transform: scale(.85); opacity: .3; } 60% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
 </style>
@@ -158,13 +177,13 @@
   <filter color-interpolation-filters="sRGB" id="t-cobalt"><feColorMatrix values=".27 0 0 0 0 0 .40 0 0 0 0 0 .70 0 0 0 0 0 1 0"/></filter>
   <filter color-interpolation-filters="sRGB" id="t-poppy"><feColorMatrix values=".85 0 0 0 0 0 .30 0 0 0 0 0 .22 0 0 0 0 0 1 0"/></filter>
 </svg>
-<div id="loading">Herbwise...</div>
+<div id="loading">Herbwise<div id="load"><div id="loadFill"></div></div></div>
 <div id="hud" hidden>
   <div id="chips"></div>
   <button id="gear" class="paper ui" title="settings"></button>
   <div id="toast" class="paper" hidden></div>
   <div id="fps" hidden></div>
-  <div id="bar"><button class="paper ui ic" id="pot">Казанок</button><button class="paper ui ic" id="log">Журнал</button><button class="paper ui ic" id="puzBtn" hidden>Пазл</button><button class="paper ui ic" id="homeBtn" hidden>Додому</button></div>
+  <div id="bar"><button class="paper ui ic" id="pot">Казанок</button><button class="paper ui ic" id="log">Журнал</button><button class="paper ui ic" id="homeBtn" hidden>Додому</button></div>
   <div id="shelf" hidden></div>
   <div id="ov" hidden></div>
   <div id="dlg" hidden><div class="pts"><div class="pt o"></div><div class="pt n"></div></div><div class="pnl"><small></small><p></p><i class="nx">▾</i></div></div>
